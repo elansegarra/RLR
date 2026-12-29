@@ -2,7 +2,7 @@ from fileinput import filename
 import streamlit as st
 import pandas as pd
 from backend.rlr import rlr
-import os
+import os, io
 
 st.set_page_config(page_title="RLR: Linkage Review", page_icon="📈")
 
@@ -94,12 +94,14 @@ with st.sidebar:
     # Download buttons to save linkage review results
     if (st.session_state['rlr'].comps_loaded):
         st.header("Download Labeled Data")
-        comp_data = st.session_state['rlr'].comp_df.to_csv().encode('utf-8')
+        comp_data_csv = st.session_state['rlr'].comp_df.to_csv(index=False).encode('utf-8')
+        buffer = io.BytesIO()
+        comp_data_dta = st.session_state['rlr'].comp_df.to_stata(buffer, write_index=False, version=118)
         col1, col2 = st.columns(2)
-        col1.download_button("Download csv", comp_data, file_name = st.session_state['review_file_name'],
+        col1.download_button("Download csv", comp_data_csv, file_name = st.session_state['review_file_name'],
                             mime = 'text/csv')
-        col2.download_button("Download dta", comp_data, file_name = st.session_state['review_file_name'],
-                            mime = 'text/csv')
+        col2.download_button("Download dta", buffer.getvalue(), file_name = st.session_state['review_file_name'].replace('.csv','.dta'),
+                            mime = 'application/octet-stream')
         st.write("")
 
 ###########################################################################
