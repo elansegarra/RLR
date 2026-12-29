@@ -160,7 +160,10 @@ class rlr:
         for comp_var in [self.REV_ID_IN_L_COL, self.REV_ID_IN_R_COL, self.REV_LABEL_IND_COL]:
             if comp_var not in comp_df: comp_df[comp_var] = 0
         for comp_var in [self.REV_LABEL_COL, self.REV_DATE_COL, self.REV_NOTE_COL]:
-            if comp_var not in comp_df: comp_df[comp_var] = ""
+            if comp_var not in comp_df: 
+                comp_df[comp_var] = ""
+            else:
+                comp_df[comp_var] = comp_df[comp_var].fillna("")
         # Convert modified column to proper datetime object
         comp_df[self.REV_DATE_COL] = pd.to_datetime(comp_df[self.REV_DATE_COL])
         
