@@ -1,0 +1,65 @@
+###########################################################
+# File: label_handling.py
+# Description: This is an auxiliary RLR file that defines 
+#    methods which compare and manipulate labeling results.
+# Author(s): Elan Segarra
+###########################################################
+
+import pandas as pd
+import numpy as np
+import warnings
+from pathlib import Path
+
+def transfer_labels(from_df, to_df, id_col1, id_col2, overwrite=True,
+                    cols_to_transfer = None):
+    """ Transfers the label results from one set of linkages to another set of linkages.
+    
+        Args:
+            from_df (str or DataFrame): The path/DF that label results will be copied from.
+            to_df (str or DataFrame): The path/DF that label results will be copied to.
+            id_col1 (str): Identifies the column containing the IDs for the left dataframe.
+            id_col2 (str): Identifies the column containing the IDs for the right dataframe.
+            cols_to_transfer (list of str): Identifies the columns that will be transferred. 
+                Default is the standard RLR label columns = ['rlr_l_id_exists','rlr_r_id_exists',
+                'rlr_label_ind','rlr_label','rlr_modified','rlr_note']
+    """
+    if isinstance(from_df, str):             from_df = get_label_file(from_df)
+    elif isinstance(from_df, pd.DataFrame):  from_df = from_df.copy()
+    else:                                    raise ValueError(f"Unrecognized object for 'from_df', shold be a string path or a DataFrame")
+
+    if isinstance(to_df, str):             to_df = get_label_file(to_df)
+    elif isinstance(to_df, pd.DataFrame):  to_df = to_df.copy()
+    else:                                    raise ValueError(f"Unrecognized object for 'to_df', shold be a string path or a DataFrame")
+
+    if cols_to_transfer is None:
+       cols_to_transfer = ['rlr_l_id_exists','rlr_r_id_exists', 'rlr_label_ind',
+                              'rlr_label','rlr_modified','rlr_note']
+
+    # Subset to just the columns of interest in the from_df
+    from_df = from_df[[id_col1, id_col2]+cols_to_transfer].copy()
+    # Check for any of these columns existing in to_df and warn they will be overwritten
+    overwritten_cols = list(set(cols_to_transfer) & set(to_df.columns))
+    if len(overwritten_cols) > 0:
+        warnings.warn(f"This transfer will overwrite the values in the following columns: {overwritten_cols}")
+        to_df.drop(columns=overwritten_cols,inplace=True)
+    
+    # Merge the datasets
+    to_df = to_df.merge(from_df, how='left', on=[id_col1, id_col2], suffixes=('_to', '_from'))
+    
+    return to_df
+
+
+def get_label_file(file_path, **kwargs):
+    """
+        Opens and returns the specified label file.
+    """
+    ext = Path(file_path).suffix.lower()
+    
+    if ext == '.csv':
+        return pd.read_csv(file_path, **kwargs)
+    elif ext in {'.xls', '.xlsx', '.xlsm', '.xlsb'}:
+        return pd.read_excel(file_path, **kwargs)
+    elif ext == '.dta':
+        return pd.read_stata(file_path, **kwargs)
+    else:
+        raise ValueError(f"Unsupported file extension: '{ext}'")
