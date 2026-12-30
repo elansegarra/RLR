@@ -21,6 +21,7 @@ def next_pair():
     """ Move to next comparison if not at end """
     if st.session_state['rlr'].curr_comp_pair_index < st.session_state['rlr'].comp_df.shape[0]-1:
         st.session_state['rlr'].curr_comp_pair_index += 1
+        st.session_state['go_to_input_value'] = st.session_state['rlr'].curr_comp_pair_index + 1
 
 def next_unlabeled_pair():
     """ Move to next comparison that is unlabeled if not at end """
@@ -34,11 +35,13 @@ def next_unlabeled_pair():
         curr_ind += 1
         curr_label = st.session_state['rlr'].comp_df.loc[curr_ind, label_col]
     st.session_state['rlr'].curr_comp_pair_index = curr_ind
+    st.session_state['go_to_input_value'] = curr_ind + 1
 
 def prev_pair():
     """ Move to previous comparison if not at beginning """
     if st.session_state['rlr'].curr_comp_pair_index > 0:
         st.session_state['rlr'].curr_comp_pair_index -= 1
+    st.session_state['go_to_input_value'] = st.session_state['rlr'].curr_comp_pair_index + 1
 
 def prev_unlabeled_pair():
     """ Move to previous comparison that is unlabeled if not at beginning """
@@ -52,6 +55,10 @@ def prev_unlabeled_pair():
         curr_ind -= 1
         curr_label = st.session_state['rlr'].comp_df.loc[curr_ind, label_col]
     st.session_state['rlr'].curr_comp_pair_index = curr_ind
+    st.session_state['go_to_input_value'] = curr_ind + 1
+
+def handle_go_to_link_change():
+    st.session_state['rlr'].curr_comp_pair_index = st.session_state['go_to_input_value'] - 1
 
 ###########################################################################
 #### App - Sidebar ########################################################
@@ -77,6 +84,13 @@ with st.sidebar:
     
     st.header("Options")
     if (st.session_state['rlr'].comps_loaded):
+        # Input box for jumping to a specific linkage
+        link_ct = st.session_state['rlr'].comp_df.shape[0]
+        st.number_input(f"Go To Linkage (1-{link_ct}):", 
+                        min_value=1, max_value=link_ct,
+                        value=st.session_state['rlr'].curr_comp_pair_index+1,
+                        key='go_to_input_value',
+                        on_change=handle_go_to_link_change)
         # Check box for auto saving label
         autosave_val = st.checkbox("Autosave Labels", value = st.session_state['rlr'].autosave,
                 help = "Automatically save labels and notes to comparison file as they are changed")
