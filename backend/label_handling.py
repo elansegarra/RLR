@@ -10,8 +10,7 @@ import numpy as np
 import warnings
 from pathlib import Path
 
-def transfer_labels(from_df, to_df, id_col1, id_col2, overwrite=True,
-                    cols_to_transfer = None):
+def transfer_labels(from_df, to_df, id_col1, id_col2, cols_to_transfer = None):
     """ Transfers the label results from one set of linkages to another set of linkages.
     
         Args:
